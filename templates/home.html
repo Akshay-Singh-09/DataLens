@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<section class="hero">
+    <div class="hero-badge">CSV Analytics Platform</div>
+    <h1 class="hero-title">Turn raw data into<br><span class="hero-accent">clear insights</span></h1>
+    <p class="hero-sub">Drop any CSV file. Pick your columns. Get beautiful, publication-ready charts instantly — no code required.</p>
+    <div class="hero-actions">
+        <a href="/dashboard" class="btn btn-primary btn-lg">Open Studio →</a>
+        <a href="/about" class="btn btn-ghost btn-lg">How it works</a>
+    </div>
+    <div class="hero-stat-row">
+        <div class="hero-stat"><span class="stat-num">6</span><span class="stat-label">Chart types</span></div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat"><span class="stat-num">0</span><span class="stat-label">Lines of code</span></div>
+        <div class="hero-stat-divider"></div>
+        <div class="hero-stat"><span class="stat-num">∞</span><span class="stat-label">Rows supported</span></div>
+    </div>
+</section>
+
+<section class="features">
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">📂</div>
+            <h3>Upload Once</h3>
+            <p>Drop your CSV — the app reads columns instantly and keeps your data in memory for the session.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🎯</div>
+            <h3>Map Your Axes</h3>
+            <p>Choose which columns go on X and Y. Switch between them instantly without re-uploading.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>6 Chart Types</h3>
+            <p>Bar, Line, Area, Pie, Scatter, and Horizontal Bar — all rendered at high resolution.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📋</div>
+            <h3>Data Summary</h3>
+            <p>Min, max, mean, and sum stats for every numeric column — generated automatically.</p>
+        </div>
+    </div>
+</section>
+
+{% endblock %}

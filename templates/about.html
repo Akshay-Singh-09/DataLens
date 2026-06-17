@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="content-page">
+    <div class="content-header">
+        <div class="step-label">About</div>
+        <h1>How DataLens works</h1>
+        <p class="content-sub">A lightweight, serverless analytics engine built to turn raw CSVs into insight with zero friction.</p>
+    </div>
+
+    <div class="about-grid">
+        <div class="about-card">
+            <div class="about-num">01</div>
+            <h3>Upload</h3>
+            <p>Your CSV is read directly in memory — no storage, no database. We parse column names and types instantly using <strong>Pandas</strong>.</p>
+        </div>
+        <div class="about-card">
+            <div class="about-num">02</div>
+            <h3>Configure</h3>
+            <p>Map your X and Y axes from the detected columns. Numeric columns are auto-detected and pre-selected for the Y-axis.</p>
+        </div>
+        <div class="about-card">
+            <div class="about-num">03</div>
+            <h3>Visualise</h3>
+            <p><strong>Matplotlib</strong> renders your chart at 150 dpi, encodes it to Base64, and streams it back — no disk writes, no temp files.</p>
+        </div>
+        <div class="about-card">
+            <div class="about-num">04</div>
+            <h3>Deploy</h3>
+            <p>The entire stack runs as a <strong>Vercel Serverless Function</strong> — instant global edge deployment, zero configuration.</p>
+        </div>
+    </div>
+
+    <div class="tech-stack">
+        <h3 class="tech-heading">Tech stack</h3>
+        <div class="tech-pills">
+            <span class="tech-pill">🐍 Python 3.11</span>
+            <span class="tech-pill">⚗️ Flask 3.0</span>
+            <span class="tech-pill">🐼 Pandas 2.2</span>
+            <span class="tech-pill">📊 Matplotlib 3.8</span>
+            <span class="tech-pill">▲ Vercel Serverless</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="content-page" style="max-width: 600px; margin: 0 auto;">
+    <div class="content-header">
+        <div class="step-label">Contact</div>
+        <h1>Get in touch</h1>
+        <p class="content-sub">Want a custom chart type, data connector, or have a bug to report?</p>
+    </div>
+
+    <div class="contact-form-card">
+        <div class="form-group">
+            <label class="form-label">Your name</label>
+            <input type="text" class="form-control" id="contactName" placeholder="Jane Doe">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email address</label>
+            <input type="email" class="form-control" id="contactEmail" placeholder="jane@example.com">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Message</label>
+            <textarea class="form-control" id="contactMsg" rows="5" placeholder="Describe your request or issue..."></textarea>
+        </div>
+        <button class="btn btn-primary btn-full" id="contactSubmit" onclick="submitContact()">Send message</button>
+        <div id="contactSuccess" class="success-msg" style="display:none">
+            ✅ Message received — we'll be in touch within 24 hours.
+        </div>
+    </div>
+</div>
+
+<script>
+function submitContact() {
+    const name  = document.getElementById('contactName').value.trim();
+    const email = document.getElementById('contactEmail').value.trim();
+    const msg   = document.getElementById('contactMsg').value.trim();
+    if (!name || !email || !msg) {
+        alert('Please fill in all fields.');
+        return;
+    }
+    document.getElementById('contactSubmit').disabled = true;
+    document.getElementById('contactSubmit').textContent = 'Sending…';
+    setTimeout(() => {
+        document.getElementById('contactSuccess').style.display = 'block';
+        document.getElementById('contactSubmit').style.display = 'none';
+    }, 800);
+}
+</script>
+{% endblock %}

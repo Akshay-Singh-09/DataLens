@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="studio-header">
+    <h1 class="studio-title">Analytics Studio</h1>
+    <p class="studio-sub">Upload a CSV, configure your chart, and explore your data.</p>
+</div>
+
+<div class="studio-layout">
+
+    <!-- ── LEFT PANEL: Controls ── -->
+    <aside class="studio-panel" id="controlPanel">
+
+        <!-- Step 1: Upload -->
+        <div class="panel-section">
+            <div class="step-label">Step 1</div>
+            <h3 class="panel-heading">Upload CSV</h3>
+            <div class="drop-zone" id="dropZone">
+                <input type="file" id="csvFile" accept=".csv" hidden>
+                <div class="drop-content" id="dropContent">
+                    <div class="drop-icon">📂</div>
+                    <p class="drop-text">Drag & drop your CSV<br>or <span class="drop-link" id="dropTrigger">browse files</span></p>
+                    <p class="drop-hint">Max 10 MB · .csv only</p>
+                </div>
+                <div class="drop-loaded" id="dropLoaded" style="display:none">
+                    <div class="file-info">
+                        <i class="bi bi-file-earmark-spreadsheet file-info-icon"></i>
+                        <div>
+                            <p class="file-name" id="fileName">—</p>
+                            <p class="file-meta" id="fileMeta">—</p>
+                        </div>
+                        <button class="file-remove" id="fileRemove" title="Remove file">×</button>
+                    </div>
+                </div>
+            </div>
+            <div id="uploadError" class="inline-error" style="display:none"></div>
+        </div>
+
+        <!-- Step 2: Configure (hidden until upload) -->
+        <div class="panel-section" id="configSection" style="display:none">
+            <div class="step-label">Step 2</div>
+            <h3 class="panel-heading">Configure Chart</h3>
+
+            <div class="form-group">
+                <label class="form-label">X-Axis <span class="label-hint">(categories / labels)</span></label>
+                <select id="xAxis" class="form-select"></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Y-Axis <span class="label-hint">(numeric values)</span></label>
+                <select id="yAxis" class="form-select"></select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Chart Type</label>
+                <div class="chart-type-grid">
+                    <button class="chart-type-btn active" data-type="bar">📊 Bar</button>
+                    <button class="chart-type-btn" data-type="line">📈 Line</button>
+                    <button class="chart-type-btn" data-type="area">🏔️ Area</button>
+                    <button class="chart-type-btn" data-type="pie">🥧 Pie</button>
+                    <button class="chart-type-btn" data-type="scatter">⚬ Scatter</button>
+                    <button class="chart-type-btn" data-type="horizontal_bar">↔ H-Bar</button>
+                </div>
+            </div>
+
+            <button class="btn btn-primary btn-full" id="generateBtn">
+                <span id="generateLabel">Generate Chart</span>
+                <span id="generateSpinner" class="spinner" style="display:none"></span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ── RIGHT PANEL: Output ── -->
+    <section class="studio-output">
+
+        <!-- Stats row (shown after upload) -->
+        <div id="statsRow" style="display:none" class="stats-row">
+            <div class="stat-pill"><i class="bi bi-table"></i> <span id="statRows">—</span> rows</div>
+            <div class="stat-pill"><i class="bi bi-layout-three-columns"></i> <span id="statCols">—</span> columns</div>
+            <div class="stat-pill numeric" id="statNumeric"></div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📊</div>
+            <h3>Your chart will appear here</h3>
+            <p>Upload a CSV and configure your axes to get started.</p>
+        </div>
+
+        <!-- Chart output -->
+        <div class="chart-output" id="chartOutput" style="display:none">
+            <div class="chart-toolbar">
+                <span class="chart-label" id="chartLabel">Chart</span>
+                <a id="downloadBtn" class="btn btn-ghost btn-sm" download="chart.png">⬇ Download</a>
+            </div>
+            <img id="chartImg" class="chart-img" alt="Generated chart">
+        </div>
+
+        <!-- Data preview table -->
+        <div id="previewSection" style="display:none" class="preview-section">
+            <h4 class="preview-heading">Data Preview <span class="preview-sub">(first 5 rows)</span></h4>
+            <div class="table-scroll">
+                <table id="previewTable" class="data-table"></table>
+            </div>
+        </div>
+
+        <!-- Numeric stats summary -->
+        <div id="summarySection" style="display:none" class="summary-section">
+            <h4 class="preview-heading">Column Statistics</h4>
+            <div id="summaryCards" class="summary-cards"></div>
+        </div>
+
+    </section>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let csvData = null;       // base64 CSV kept in memory
+let selectedChart = 'bar';
+let allColumns = [];
+let numericColumns = [];
+
+// ── DOM refs ──────────────────────────────────────────────────────────────────
+const dropZone    = document.getElementById('dropZone');
+const dropContent = document.getElementById('dropContent');
+const dropLoaded  = document.getElementById('dropLoaded');
+const dropTrigger = document.getElementById('dropTrigger');
+const csvFile     = document.getElementById('csvFile');
+const fileName    = document.getElementById('fileName');
+const fileMeta    = document.getElementById('fileMeta');
+const fileRemove  = document.getElementById('fileRemove');
+const uploadError = document.getElementById('uploadError');
+const configSec   = document.getElementById('configSection');
+const xAxis       = document.getElementById('xAxis');
+const yAxis       = document.getElementById('yAxis');
+const generateBtn = document.getElementById('generateBtn');
+const generateLabel = document.getElementById('generateLabel');
+const generateSpinner = document.getElementById('generateSpinner');
+const emptyState  = document.getElementById('emptyState');
+const chartOutput = document.getElementById('chartOutput');
+const chartImg    = document.getElementById('chartImg');
+const chartLabel  = document.getElementById('chartLabel');
+const downloadBtn = document.getElementById('downloadBtn');
+const statsRow    = document.getElementById('statsRow');
+const statRows    = document.getElementById('statRows');
+const statCols    = document.getElementById('statCols');
+const statNumeric = document.getElementById('statNumeric');
+const previewSection = document.getElementById('previewSection');
+const previewTable   = document.getElementById('previewTable');
+const summarySection = document.getElementById('summarySection');
+const summaryCards   = document.getElementById('summaryCards');
+
+// ── Drop zone ─────────────────────────────────────────────────────────────────
+dropTrigger.addEventListener('click', () => csvFile.click());
+dropZone.addEventListener('click', (e) => {
+    if (e.target === dropZone || e.target.closest('.drop-content')) csvFile.click();
+});
+
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+});
+csvFile.addEventListener('change', () => { if (csvFile.files[0]) handleFile(csvFile.files[0]); });
+fileRemove.addEventListener('click', resetState);
+
+// ── Chart type buttons ────────────────────────────────────────────────────────
+document.querySelectorAll('.chart-type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedChart = btn.dataset.type;
+    });
+});
+
+// ── Generate ──────────────────────────────────────────────────────────────────
+generateBtn.addEventListener('click', generateChart);
+
+// ── File handling ─────────────────────────────────────────────────────────────
+async function handleFile(file) {
+    if (!file.name.endsWith('.csv')) {
+        showError('Only .csv files are supported.');
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        showError('File is too large (max 10 MB).');
+        return;
+    }
+
+    hideError();
+    dropZone.classList.add('loading');
+
+    const formData = new FormData();
+    formData.append('csv_file', file);
+
+    try {
+        const res  = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+            showError(data.error || 'Upload failed.');
+            dropZone.classList.remove('loading');
+            return;
+        }
+
+        // Store
+        csvData       = data.csv_data;
+        allColumns    = data.columns;
+        numericColumns = data.numeric_cols;
+
+        // Show file info
+        dropContent.style.display = 'none';
+        dropLoaded.style.display  = 'flex';
+        fileName.textContent = file.name;
+        fileMeta.textContent = `${data.rows.toLocaleString()} rows · ${data.cols} columns`;
+
+        // Stats
+        statsRow.style.display = 'flex';
+        statRows.textContent   = data.rows.toLocaleString();
+        statCols.textContent   = data.cols;
+        statNumeric.innerHTML  = `<i class="bi bi-123"></i> ${numericColumns.length} numeric`;
+
+        // Populate selects
+        populateSelect(xAxis, allColumns);
+        populateSelect(yAxis, numericColumns.length ? numericColumns : allColumns);
+        if (numericColumns.length > 1) {
+            xAxis.value = allColumns[0];
+            yAxis.value = numericColumns[0] !== allColumns[0] ? numericColumns[0] : numericColumns[1] || numericColumns[0];
+        }
+
+        // Show config
+        configSec.style.display = 'block';
+        configSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        // Render preview
+        renderPreview(data.preview, allColumns);
+
+        // Fetch column stats
+        fetchSummary();
+
+    } catch (err) {
+        showError('Network error. Is the server running?');
+    }
+
+    dropZone.classList.remove('loading');
+}
+
+async function generateChart() {
+    if (!csvData) { showError('Please upload a CSV first.'); return; }
+
+    setGenerating(true);
+    hideError();
+
+    try {
+        const res = await fetch('/api/chart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                csv_data:   csvData,
+                x_col:      xAxis.value,
+                y_col:      yAxis.value,
+                chart_type: selectedChart,
+            }),
+        });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+            showError(data.error || 'Chart generation failed.');
+            setGenerating(false);
+            return;
+        }
+
+        const imgSrc = `data:image/png;base64,${data.chart}`;
+        chartImg.src    = imgSrc;
+        downloadBtn.href = imgSrc;
+        chartLabel.textContent = `${selectedChart.replace('_', ' ')} · ${yAxis.value} vs ${xAxis.value}`;
+
+        emptyState.style.display  = 'none';
+        chartOutput.style.display = 'block';
+        chartOutput.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    } catch (err) {
+        showError('Network error while generating chart.');
+    }
+
+    setGenerating(false);
+}
+
+async function fetchSummary() {
+    try {
+        const res  = await fetch('/api/summary', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ csv_data: csvData }),
+        });
+        const data = await res.json();
+        if (data.stats && data.stats.length) {
+            renderSummary(data.stats);
+        }
+    } catch (_) {}
+}
+
+// ── Render helpers ────────────────────────────────────────────────────────────
+function populateSelect(sel, cols) {
+    sel.innerHTML = '';
+    cols.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c; opt.textContent = c;
+        sel.appendChild(opt);
+    });
+}
+
+function renderPreview(rows, cols) {
+    if (!rows || !rows.length) return;
+    let html = '<thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+    rows.forEach(row => {
+        html += '<tr>' + cols.map(c => `<td>${row[c] ?? ''}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody>';
+    previewTable.innerHTML = html;
+    previewSection.style.display = 'block';
+}
+
+function renderSummary(stats) {
+    summaryCards.innerHTML = stats.map(s => `
+        <div class="summary-card">
+            <div class="summary-col-name">${s.col}</div>
+            <div class="summary-stats-grid">
+                <div class="sstat"><span class="sstat-label">Min</span><span class="sstat-val">${fmt(s.min)}</span></div>
+                <div class="sstat"><span class="sstat-label">Max</span><span class="sstat-val">${fmt(s.max)}</span></div>
+                <div class="sstat"><span class="sstat-label">Mean</span><span class="sstat-val">${fmt(s.mean)}</span></div>
+                <div class="sstat"><span class="sstat-label">Sum</span><span class="sstat-val">${fmt(s.sum)}</span></div>
+            </div>
+        </div>
+    `).join('');
+    summarySection.style.display = 'block';
+}
+
+function fmt(n) {
+    return typeof n === 'number' ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : n;
+}
+
+function resetState() {
+    csvData = null; allColumns = []; numericColumns = [];
+    csvFile.value = '';
+    dropContent.style.display  = 'flex';
+    dropLoaded.style.display   = 'none';
+    configSec.style.display    = 'none';
+    statsRow.style.display     = 'none';
+    emptyState.style.display   = 'flex';
+    chartOutput.style.display  = 'none';
+    previewSection.style.display  = 'none';
+    summarySection.style.display  = 'none';
+    hideError();
+}
+
+function showError(msg) {
+    uploadError.textContent = msg;
+    uploadError.style.display = 'block';
+}
+function hideError() { uploadError.style.display = 'none'; }
+
+function setGenerating(on) {
+    generateLabel.style.display  = on ? 'none' : 'inline';
+    generateSpinner.style.display = on ? 'inline-block' : 'none';
+    generateBtn.disabled = on;
+}
+</script>
+
+{% endblock %}
